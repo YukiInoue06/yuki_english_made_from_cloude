@@ -328,7 +328,13 @@ const QUESTIONS = {
     { id: "p89", q: "「壁紙に写真はまったく使っていない」を正しく言うと？", choices: ["I don't use a photo at all for my wallpaper", "I use a photo at all for my wallpaper", "I don't at all use a photo for my wallpaper", "I don't use a photo all at for my wallpaper"], correct: 0,
       explain: "not ... at all = まったく～ない。at all は否定文の最後に置くのが基本。'I don't use a photo at all.'。否定の not / don't がないと at all は使えない。'I don't like coffee at all.'（コーヒーはまったく好きじゃない）、'I didn't sleep at all last night.'（昨夜はまったく寝られなかった）。" },
     { id: "p90", q: "Do you mind? と聞かれて「いいえ、まったく（気にしないよ）」と答えるには？", choices: ["No, at all", "Yes, not at all", "Not at all", "At all, no"], correct: 2,
-      explain: "Not at all. = まったく～ない → 「全然（大丈夫）」。'Do you mind if I open the window?'（窓を開けてもいい？）に 'Not at all.' と答えると「全然かまわないよ」の意味になる。'Thank you!' へのていねいな返事（どういたしまして）としても使える。" }
+      explain: "Not at all. = まったく～ない → 「全然（大丈夫）」。'Do you mind if I open the window?'（窓を開けてもいい？）に 'Not at all.' と答えると「全然かまわないよ」の意味になる。'Thank you!' へのていねいな返事（どういたしまして）としても使える。" },
+    { id: "p91", q: "白いちごについて「一度も食べたことがありません」と言うには？", choices: ["I didn't eat it", "I've never eaten it", "I've never ate it", "I have never eat it"], correct: 1,
+      explain: "have never + 過去分詞 = 今まで一度も～したことがない（現在完了）。eat の過去分詞は eaten（eat - ate - eaten）。ate は過去形なので have のうしろには置けない。I didn't eat it. は「（あのとき）食べなかった」という一回の出来事を指すので、「今まで一度もない」の意味にはならない。先生の 'I've never tried eating white strawberries.' がそのまま使える形。" },
+    { id: "p92", q: "「アメリカに行ったことがありません」を正しく言うと？", choices: ["I've never went to America", "I've never been in America", "I've never been to America", "I didn't go to America yet"], correct: 2,
+      explain: "「～に行ったことがある／ない」は have been to ~ を使う。go の過去分詞 gone ではなく been になるのがポイント（have gone to ~ だと「行ってしまって今ここにいない」という意味になる）。been in ~ は「～の中にいた」なので場所の中の話。went は過去形なので have のうしろには置けない。'I've never been to America, but I want to go someday.'" },
+    { id: "p93", q: "Have you ever tried natto? と聞かれて「いいえ、一度もありません」と答えるには？", choices: ["No, I didn't", "No, I don't", "No, I haven't", "No, I wasn't"], correct: 2,
+      explain: "Have you ever ~? と have で聞かれたら、have で答える。肯定なら Yes, I have. / 否定なら No, I haven't.（= have not）。No, I didn't. は Did you ~? への答え方なので、質問とかみ合わない。質問の最初の単語（Have / Do / Did / Are）を聞きとって、同じ動詞で返すのが答え方の基本。" }
   ]
 };
 
@@ -739,7 +745,7 @@ const SPEAK_ALL = [
 
 
 // 内容を追加・修正したら、必ずこの日付を更新すること（最新版かどうかの確認用）
-const APP_UPDATED = '2026/11/26';
+const APP_UPDATED = '2026/12/07';
 document.getElementById('updated-badge').textContent = '更新 ' + APP_UPDATED;
 
 const MASTERY_THRESHOLD = 3;
