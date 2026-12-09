@@ -334,7 +334,9 @@ const QUESTIONS = {
     { id: "p92", q: "「アメリカに行ったことがありません」を正しく言うと？", choices: ["I've never went to America", "I've never been in America", "I've never been to America", "I didn't go to America yet"], correct: 2,
       explain: "「～に行ったことがある／ない」は have been to ~ を使う。go の過去分詞 gone ではなく been になるのがポイント（have gone to ~ だと「行ってしまって今ここにいない」という意味になる）。been in ~ は「～の中にいた」なので場所の中の話。went は過去形なので have のうしろには置けない。'I've never been to America, but I want to go someday.'" },
     { id: "p93", q: "Have you ever tried natto? と聞かれて「いいえ、一度もありません」と答えるには？", choices: ["No, I didn't", "No, I don't", "No, I haven't", "No, I wasn't"], correct: 2,
-      explain: "Have you ever ~? と have で聞かれたら、have で答える。肯定なら Yes, I have. / 否定なら No, I haven't.（= have not）。No, I didn't. は Did you ~? への答え方なので、質問とかみ合わない。質問の最初の単語（Have / Do / Did / Are）を聞きとって、同じ動詞で返すのが答え方の基本。" }
+      explain: "Have you ever ~? と have で聞かれたら、have で答える。肯定なら Yes, I have. / 否定なら No, I haven't.（= have not）。No, I didn't. は Did you ~? への答え方なので、質問とかみ合わない。質問の最初の単語（Have / Do / Did / Are）を聞きとって、同じ動詞で返すのが答え方の基本。" },
+    { id: "p94", q: "Do you know anyone past retirement age who still works? と聞かれて「そういう人は知りません」と答えるには？", choices: ["I don't know that people", "I don't know anyone like that", "I don't know those person", "I don't know anyone like it"], correct: 1,
+      explain: "anyone like that = そういう人。否定文では someone ではなく anyone を使う。that people は that（単数を指す）と people（複数）が食いちがうので成り立たない。人のことなので like it ではなく like that。'I don't know anyone like that, but I see them on TV.'（そういう人は知らないけど、テレビでは見ます）のように but でつなぐと、知らないだけで終わらずに話を続けられる。" }
   ]
 };
 
@@ -745,7 +747,7 @@ const SPEAK_ALL = [
 
 
 // 内容を追加・修正したら、必ずこの日付を更新すること（最新版かどうかの確認用）
-const APP_UPDATED = '2026/12/07';
+const APP_UPDATED = '2026/12/09';
 document.getElementById('updated-badge').textContent = '更新 ' + APP_UPDATED;
 
 const MASTERY_THRESHOLD = 3;
