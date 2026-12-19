@@ -348,7 +348,15 @@ const QUESTIONS = {
     { id: "p99", q: "「6時までには帰るよ」を正しく言うと？", choices: ["I'll be home until six", "I'll be home at until six", "I'll come home until six", "I'll be home by six"], correct: 3,
       explain: "by = 〜までには（遅くともその時までに）。'I'll be home by six.'（6時までには帰るよ）。5時に帰っても6時ちょうどでもOK、というイメージ。until six にすると「6時までずっと家にいる」という別の意味になる。" },
     { id: "p100", q: "「夜12時までマスターデュエルをやった」を正しく言うと？", choices: ["I played Master Duel by midnight", "I played Master Duel at midnight", "I played Master Duel in midnight", "I played Master Duel until midnight"], correct: 3,
-      explain: "until = 〜までずっと（継続）。'I played Master Duel until midnight.'（夜12時までずっとやった）。at midnight は「夜12時ちょうどに（遊んだ）」で、続いていた感じが出ない。覚え方：until＝ずっと、by＝それまでに。" }
+      explain: "until = 〜までずっと（継続）。'I played Master Duel until midnight.'（夜12時までずっとやった）。at midnight は「夜12時ちょうどに（遊んだ）」で、続いていた感じが出ない。覚え方：until＝ずっと、by＝それまでに。" },
+    { id: "p101", q: "「その情報が正しいかどうか、Googleで確認します」を正しく言うと？", choices: ["I look for Google to check the information", "I check the information in Google", "I check the information on Google", "I check the information with Google"], correct: 2,
+      explain: "check A on B = B（サービスやサイト）でAを確認する。Google / Instagram / Amazon / YouTube などネット上のものは on を使う（in ではない）。look for Google では「Googleという物を探す」という意味になってしまう。Googleは探す対象ではなく、調べるために使う場所。'I check the information on Google.'" },
+    { id: "p102", q: "「スマホで天気を確認します」を正しく言うと？", choices: ["I check the weather in my phone", "I check the weather on my phone", "I look the weather on my phone", "I check on my phone the weather"], correct: 1,
+      explain: "機器やサービスの「〜で」は on。on my phone / on my computer / on TV のように使う。in my phone だと「スマホの中に入って」という意味になる。look には「見る」という意味はあるが、look the weather のように目的語を直接つなぐことはできない（look at なら可）。'I check the weather on my phone every morning.'" },
+    { id: "p103", q: "「カギを探しています」を正しく言うと？", choices: ["I'm checking my keys", "I'm looking my keys", "I'm looking at my keys", "I'm looking for my keys"], correct: 3,
+      explain: "look for ~ = ～を探す。for を必ず付ける（look だけでは「探す」にならない）。look at ~ は「～を見る」なので、手に持ったカギを眺めている意味になる。check は「確認する」なので、カギがちゃんとあるか点検している意味。探しているときは look for。'I'm looking for my keys.'（カギを探している）" },
+    { id: "p104", q: "「分からない単語はGoogleで調べます」を正しく言うと？", choices: ["I look up the word on Google", "I look for Google when I don't know a word", "I look for the word in Google", "I check Google the word"], correct: 0,
+      explain: "look up ~ = （辞書やネットで）～を調べる。「調べる」はこの形がいちばん自然。look for は「探す」なので、look for Google では「Googleを探す」になってしまう。調べる場所は on Google / on the internet のように on。'I look up new words on Google.'（新しい単語はGoogleで調べます）。check the information on Google でも同じ意味になる。" }
   ]
 };
 
@@ -759,7 +767,7 @@ const SPEAK_ALL = [
 
 
 // 内容を追加・修正したら、必ずこの日付を更新すること（最新版かどうかの確認用）
-const APP_UPDATED = '2026/12/17';
+const APP_UPDATED = '2026/12/19';
 document.getElementById('updated-badge').textContent = '更新 ' + APP_UPDATED;
 
 const MASTERY_THRESHOLD = 3;
