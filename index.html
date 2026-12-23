@@ -824,7 +824,7 @@ const SPEAK_ALL = [
 
 
 // 内容を追加・修正したら、必ずこの日付を更新すること（最新版かどうかの確認用）
-const APP_UPDATED = '2026/12/23';
+const APP_UPDATED = '2026/12/24';
 document.getElementById('updated-badge').textContent = '更新 ' + APP_UPDATED;
 
 const MASTERY_THRESHOLD = 3;
@@ -1049,6 +1049,40 @@ function openTeacherForm(id) {
   state.editId = id;
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// 「名前 | 良いところ | 良くないところ」を1行1人で読む（タブ区切りでもよい）
+// ※先生のメモは個人の評価なので、公開されるこのファイルには書かず端末にだけ保存する
+function parseTeacherLines(text) {
+  return text.split(/\r?\n/).map(line => {
+    const c = line.split(/\t|[|｜]/).map(s => s.trim());
+    return { name: c[0] || '', good: c[1] || '', bad: c.slice(2).filter(Boolean).join('、') };
+  }).filter(r => r.name);
+}
+
+// まとめて登録。同じ名前の先生がすでにいるときは、書いたメモを消さないよう飛ばす
+function importTeachers() {
+  const el = document.getElementById('tcBulk');
+  if (!el) return;
+  const rows = parseTeacherLines(el.value);
+  if (!rows.length) { alert('登録するメモを貼り付けてください。'); return; }
+  if (rows.every(r => !r.good && !r.bad)) {
+    alert('区切りが見つかりません。「名前 | 良いところ | 良くないところ」の形で貼り付けてください。');
+    return;
+  }
+  const today = todayStr(), base = Date.now().toString(36);
+  let added = 0;
+  const skipped = [];
+  rows.forEach((r, i) => {
+    if (teachers.some(x => x.name === r.name)) { skipped.push(r.name); return; }
+    teachers.push({ id: 't' + base + '_' + i, name: r.name, good: r.good, bad: r.bad, updated: today });
+    added++;
+  });
+  saveTeachers();
+  state.editId = null;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  alert(`${added}人を登録しました。` + (skipped.length ? `\n登録済みのため飛ばした先生：${skipped.join('、')}` : ''));
 }
 
 function closeTeacherForm() {
@@ -1866,6 +1900,19 @@ function renderPhraseList() {
 }
 
 function renderTeachers() {
+  // まとめて登録
+  if (state.editId === 'bulk') {
+    return `
+      <div class="q-head"><span>👩‍🏫 まとめて登録</span></div>
+      <p class="pb-note">1行に1人ずつ「名前 | 良いところ | 良くないところ」の形で貼り付けてください（タブ区切りも可）。メモはこの端末の中だけに保存されます。</p>
+      <div class="tc-form">
+        <textarea id="tcBulk" rows="12" aria-label="まとめて登録するメモ" placeholder="例:&#10;先生A | 笑顔、通信環境良 | スピード早い&#10;先生B | ゆっくり話す |"></textarea>
+      </div>
+      <button class="btn btn-primary" id="tcImportBtn" style="margin-top:12px;">登録する</button>
+      <button class="btn" id="tcCancelBtn" style="margin-top:8px;">キャンセル</button>
+    `;
+  }
+
   // 追加・編集フォーム
   if (state.editId) {
     const isNew = state.editId === 'new';
@@ -1903,7 +1950,8 @@ function renderTeachers() {
   return `
     <div class="q-head"><span>👩‍🏫 先生メモ · ${list.length}人</span></div>
     <p class="pb-note">レッスンを予約する前にここを見て、合う先生を選びましょう。名前順に並んでいます。</p>
-    <button class="btn btn-primary" id="tcAddBtn" style="margin-bottom:12px;">＋ 先生を追加</button>
+    <button class="btn btn-primary" id="tcAddBtn" style="margin-bottom:8px;">＋ 先生を追加</button>
+    <button class="btn" id="tcBulkBtn" style="margin-bottom:12px;">📋 まとめて登録</button>
     ${list.length ? cards : '<div class="pb-empty">まだ先生のメモがありません。「＋ 先生を追加」から登録してください。</div>'}
     <button class="btn" id="homeBtn" style="margin-top: 14px;">ホームに戻る</button>
   `;
@@ -2148,6 +2196,8 @@ function attach() {
   document.querySelectorAll('[data-tcedit]').forEach(b => {
     b.onclick = () => openTeacherForm(b.dataset.tcedit);
   });
+  const tcBulk = document.getElementById('tcBulkBtn'); if (tcBulk) tcBulk.onclick = () => openTeacherForm('bulk');
+  const tcImport = document.getElementById('tcImportBtn'); if (tcImport) tcImport.onclick = importTeachers;
   const tcSave = document.getElementById('tcSaveBtn'); if (tcSave) tcSave.onclick = saveTeacherForm;
   const tcCancel = document.getElementById('tcCancelBtn'); if (tcCancel) tcCancel.onclick = closeTeacherForm;
   const tcDel = document.getElementById('tcDelBtn'); if (tcDel) tcDel.onclick = () => deleteTeacher(state.editId);
