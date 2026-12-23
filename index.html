@@ -144,6 +144,28 @@
   .ql-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
   .ql-search-clear { position: absolute; right: 4px; background: none; border: none; color: #a8a59c; font-family: inherit; font-size: 15px; padding: 9px 11px; cursor: pointer; -webkit-appearance: none; -webkit-tap-highlight-color: transparent; }
   .ql-hl { background: #4a5f1f; color: #f0eee7; border-radius: 3px; padding: 0 2px; }
+  /* 先生メモ */
+  .tc-card { background: #232321; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 13px 14px; margin-bottom: 9px; }
+  .tc-top { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+  .tc-name { flex: 1; min-width: 0; font-size: 16.5px; font-weight: 700; word-break: break-word; }
+  .tc-edit { flex: 0 0 auto; background: #2d2d2a; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #a8a59c; font-family: inherit; font-size: 11.5px; font-weight: 600; padding: 6px 11px; cursor: pointer; -webkit-appearance: none; -webkit-tap-highlight-color: transparent; }
+  .tc-edit:active { background: #3a3a36; }
+  .tc-sec { display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border-radius: 9px; margin-bottom: 6px; }
+  .tc-sec.good { background: #1f2a18; }
+  .tc-sec.bad { background: #2b211c; }
+  .tc-tag { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; padding-top: 2px; }
+  .tc-sec.good .tc-tag { color: #C0DD97; }
+  .tc-sec.bad .tc-tag { color: #e0a87a; }
+  .tc-txt { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.65; color: #d4d2c9; word-break: break-word; }
+  .tc-date { font-size: 10.5px; color: #6e6c66; margin-top: 7px; }
+  .tc-empty-note { font-size: 12.5px; color: #6e6c66; padding: 2px 0 2px; }
+  .tc-form { background: #232321; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 14px; }
+  .tc-label { display: block; font-size: 12.5px; font-weight: 600; color: #a8a59c; margin: 0 0 6px; }
+  .tc-form input, .tc-form textarea { width: 100%; box-sizing: border-box; background: #1c1c1a; border: 1px solid rgba(255,255,255,0.12); border-radius: 9px; color: #f0eee7; font-family: inherit; font-size: 15px; line-height: 1.6; padding: 10px 11px; margin-bottom: 14px; -webkit-appearance: none; resize: vertical; }
+  .tc-form textarea { margin-bottom: 14px; }
+  .tc-form input::placeholder, .tc-form textarea::placeholder { color: #55544e; }
+  .tc-form input:focus, .tc-form textarea:focus { outline: none; border-color: #639922; }
+  .tc-form textarea:last-of-type { margin-bottom: 0; }
   .judge-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
   .judge-btn { padding: 16px 10px; border-radius: 12px; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; min-height: 56px; -webkit-appearance: none; border: 1px solid; transition: transform 0.1s, background 0.15s; }
   .judge-btn:active { transform: scale(0.97); }
@@ -816,6 +838,7 @@ let speakRec = {};   // {id: {s: 連続で言えた回数, ok: 累計○, ng: �
 let bridgeRec = {};  // {id: {s: 連続○, ok, ng, last}}
 let pbStars = {};    // {英文: true/false} ★の付け替え（初期値からの変更分だけ保存）
 let phraseOff = {};  // {id: true} 出題から外した問題（外した分だけ保存。既定は全部ON）
+let teachers = [];   // [{id, name, good, bad, updated}] 先生の評価メモ
 // RPG要素：レベル・連続日数・今日のクエスト
 let game = {
   exp: null,          // 累計EXP（null なら初回。これまでの正解数から引き継ぐ）
@@ -870,6 +893,10 @@ function loadData() {
   try {
     const po = localStorage.getItem('eng-quiz-phrase-off');
     if (po) phraseOff = JSON.parse(po);
+  } catch (e) {}
+  try {
+    const tc = localStorage.getItem('eng-quiz-teachers');
+    if (tc) { const a = JSON.parse(tc); if (Array.isArray(a)) teachers = a; }
   } catch (e) {}
   try {
     const g = localStorage.getItem('eng-quiz-game');
@@ -969,6 +996,66 @@ function resetPhraseOff() {
   }
 }
 
+// ---- 先生の評価メモ ----
+
+function saveTeachers() {
+  try { localStorage.setItem('eng-quiz-teachers', JSON.stringify(teachers)); } catch (e) {}
+}
+
+// 名前順で並べる（先生を選ぶときに探しやすいように）
+function sortedTeachers() {
+  return [...teachers].sort((a, b) =>
+    (a.name || '').localeCompare(b.name || '', 'ja', { sensitivity: 'base' }));
+}
+
+function findTeacher(id) {
+  return teachers.find(t => t.id === id) || null;
+}
+
+// 入力欄の中身を読んで保存する。name が空なら保存しない
+function saveTeacherForm() {
+  const nameEl = document.getElementById('tcName');
+  const goodEl = document.getElementById('tcGood');
+  const badEl  = document.getElementById('tcBad');
+  if (!nameEl) return;
+  const name = nameEl.value.trim();
+  if (!name) { alert('先生の名前を入れてください。'); nameEl.focus(); return; }
+  const good = goodEl ? goodEl.value.trim() : '';
+  const bad  = badEl ? badEl.value.trim() : '';
+  const today = todayStr();
+  if (state.editId === 'new') {
+    teachers.push({ id: 't' + Date.now().toString(36), name, good, bad, updated: today });
+  } else {
+    const t = findTeacher(state.editId);
+    if (t) { t.name = name; t.good = good; t.bad = bad; t.updated = today; }
+  }
+  saveTeachers();
+  state.editId = null;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteTeacher(id) {
+  const t = findTeacher(id);
+  if (!t) return;
+  if (!confirm(`「${t.name}」のメモを削除しますか？`)) return;
+  teachers = teachers.filter(x => x.id !== id);
+  saveTeachers();
+  state.editId = null;
+  render();
+}
+
+function openTeacherForm(id) {
+  state.editId = id;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function closeTeacherForm() {
+  state.editId = null;
+  render();
+}
+
 function todayStr() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -1048,7 +1135,7 @@ function resetMastery() {
 
 // 記録をコード化（デバイス間共有用）
 function makeSyncCode() {
-  const data = { v: 8, mastery, stats, wrongCount, speakRec, pbStars, bridgeRec, phraseSeen, game, phraseOff };
+  const data = { v: 9, mastery, stats, wrongCount, speakRec, pbStars, bridgeRec, phraseSeen, game, phraseOff, teachers };
   return btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 }
 
@@ -1070,6 +1157,7 @@ function applySyncCode(code) {
     if (data.speakRec) { speakRec = data.speakRec; saveSpeakRec(); }
     if (data.pbStars) { pbStars = data.pbStars; savePbStars(); }
     if (data.phraseOff) { phraseOff = data.phraseOff; savePhraseOff(); }
+    if (Array.isArray(data.teachers)) { teachers = data.teachers; saveTeachers(); }
     if (data.bridgeRec) { bridgeRec = data.bridgeRec; saveBridgeRec(); }
     if (data.phraseSeen) { phraseSeen = data.phraseSeen; savePhraseSeen(); }
     if (data.game) { game = Object.assign(game, data.game); saveGame(); }
@@ -1263,6 +1351,12 @@ function startMode(mode) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
+  if (mode === 'teacher') {
+    state = { mode: 'teacher', questions: [], idx: 0, score: 0, answered: false, picked: -1, revealed: false, history: [], editId: null };
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
   if (mode === 'speak') {
     const ss = getSpeakSchedule();
     let sn;
@@ -1421,6 +1515,7 @@ function render() {
   else if (state.mode === null) r.innerHTML = renderHome();
   else if (state.mode === 'book') r.innerHTML = renderPhrasebook();
   else if (state.mode === 'list') r.innerHTML = renderPhraseList();
+  else if (state.mode === 'teacher') r.innerHTML = renderTeachers();
   else if (state.idx >= state.questions.length) r.innerHTML = state.mode === 'speak' ? renderSpeakResult() : renderResult();
   else if (state.mode === 'speak') r.innerHTML = renderSpeak();
   else r.innerHTML = renderQuestion();
@@ -1531,6 +1626,12 @@ function renderHome() {
         <div class="mode-name">フレーズ一覧</div>
         <div class="mode-count">解説を読む · 出題する問題を選ぶ</div>
         <div class="mode-mastered">全${QUESTIONS.phrase.length}問${sched.off > 0 ? ` · ${sched.off}問を除外中` : ''}</div>
+      </button>
+      <button class="mode-btn" data-mode="teacher" style="grid-column: 1 / -1;">
+        <div class="mode-icon">👩‍🏫</div>
+        <div class="mode-name">先生メモ</div>
+        <div class="mode-count">予約前に見る · 良いところと良くないところ</div>
+        <div class="mode-mastered">${teachers.length > 0 ? `${teachers.length}人を登録中` : 'まだ登録がありません'}</div>
       </button>
     </div>
     
@@ -1759,6 +1860,50 @@ function renderPhraseList() {
     </div>
     ${offCount > 0 ? `<button class="pb-reset" id="qlResetBtn">除外した${offCount}問をすべて出題対象に戻す</button>` : ''}
     ${list.length ? rows : empty}
+    <button class="btn" id="homeBtn" style="margin-top: 14px;">ホームに戻る</button>
+  `;
+}
+
+function renderTeachers() {
+  // 追加・編集フォーム
+  if (state.editId) {
+    const isNew = state.editId === 'new';
+    const t = isNew ? { name: '', good: '', bad: '' } : (findTeacher(state.editId) || { name: '', good: '', bad: '' });
+    return `
+      <div class="q-head"><span>👩‍🏫 ${isNew ? '先生を追加' : 'メモを編集'}</span></div>
+      <div class="tc-form">
+        <label class="tc-label" for="tcName">先生の名前</label>
+        <input id="tcName" type="text" autocomplete="off" placeholder="例: Felicia" value="${esc(t.name)}">
+        <label class="tc-label" for="tcGood">👍 良いところ</label>
+        <textarea id="tcGood" rows="4" placeholder="例: 発音を細かく直してくれる／質問を言い換えてくれる">${esc(t.good)}</textarea>
+        <label class="tc-label" for="tcBad">👎 良くないところ</label>
+        <textarea id="tcBad" rows="4" placeholder="例: 話すのが速い／質問を一度に3つ聞いてくる">${esc(t.bad)}</textarea>
+      </div>
+      <button class="btn btn-primary" id="tcSaveBtn" style="margin-top:12px;">保存する</button>
+      <button class="btn" id="tcCancelBtn" style="margin-top:8px;">キャンセル</button>
+      ${isNew ? '' : `<button class="pb-reset" id="tcDelBtn" style="margin-top:10px;">この先生のメモを削除する</button>`}
+    `;
+  }
+
+  // 一覧
+  const list = sortedTeachers();
+  const cards = list.map(t => `
+    <div class="tc-card">
+      <div class="tc-top">
+        <span class="tc-name">${esc(t.name)}</span>
+        <button class="tc-edit" data-tcedit="${t.id}">編集</button>
+      </div>
+      ${t.good ? `<div class="tc-sec good"><span class="tc-tag">👍 良い</span><div class="tc-txt">${esc(t.good).replace(/\n/g, '<br>')}</div></div>` : ''}
+      ${t.bad ? `<div class="tc-sec bad"><span class="tc-tag">👎 良くない</span><div class="tc-txt">${esc(t.bad).replace(/\n/g, '<br>')}</div></div>` : ''}
+      ${!t.good && !t.bad ? '<div class="tc-empty-note">まだメモがありません。「編集」から書けます。</div>' : ''}
+      ${t.updated ? `<div class="tc-date">更新 ${esc(t.updated)}</div>` : ''}
+    </div>`).join('');
+
+  return `
+    <div class="q-head"><span>👩‍🏫 先生メモ · ${list.length}人</span></div>
+    <p class="pb-note">レッスンを予約する前にここを見て、合う先生を選びましょう。名前順に並んでいます。</p>
+    <button class="btn btn-primary" id="tcAddBtn" style="margin-bottom:12px;">＋ 先生を追加</button>
+    ${list.length ? cards : '<div class="pb-empty">まだ先生のメモがありません。「＋ 先生を追加」から登録してください。</div>'}
     <button class="btn" id="homeBtn" style="margin-top: 14px;">ホームに戻る</button>
   `;
 }
@@ -1998,6 +2143,13 @@ function attach() {
   const qlC = document.getElementById('qlClearBtn'); if (qlC) qlC.onclick = () => setPhraseQuery('');
   const qlS = document.getElementById('qlSearch');
   if (qlS) qlS.oninput = () => setPhraseQuery(qlS.value);
+  const tcAdd = document.getElementById('tcAddBtn'); if (tcAdd) tcAdd.onclick = () => openTeacherForm('new');
+  document.querySelectorAll('[data-tcedit]').forEach(b => {
+    b.onclick = () => openTeacherForm(b.dataset.tcedit);
+  });
+  const tcSave = document.getElementById('tcSaveBtn'); if (tcSave) tcSave.onclick = saveTeacherForm;
+  const tcCancel = document.getElementById('tcCancelBtn'); if (tcCancel) tcCancel.onclick = closeTeacherForm;
+  const tcDel = document.getElementById('tcDelBtn'); if (tcDel) tcDel.onclick = () => deleteTeacher(state.editId);
   const rvb = document.getElementById('revealBtn'); if (rvb) rvb.onclick = reveal;
   document.querySelectorAll('[data-judge]').forEach(b => {
     b.onclick = () => markSpeak(b.dataset.judge === '1');
