@@ -1616,22 +1616,23 @@ function renderHome() {
         <div class="mode-count">${speakLabel}</div>
         <div class="mode-mastered">定着 ${sp.settled} / ${sp.total}文 · 1回10文</div>
       </button>
-      <button class="mode-btn" data-mode="book" style="grid-column: 1 / -1;">
+      <button class="mode-btn" data-mode="book">
         <div class="mode-icon">📋</div>
         <div class="mode-name">レッスン定型文</div>
-        <div class="mode-count">レッスン前に開くカンペ · 全${PB_COUNT}文</div>
+        <div class="mode-count">レッスン前のカンペ</div>
+        <div class="mode-mastered">全${PB_COUNT}文</div>
       </button>
-      <button class="mode-btn" data-mode="list" style="grid-column: 1 / -1;">
+      <button class="mode-btn" data-mode="list">
         <div class="mode-icon">📚</div>
         <div class="mode-name">フレーズ一覧</div>
-        <div class="mode-count">解説を読む · 出題する問題を選ぶ</div>
-        <div class="mode-mastered">全${QUESTIONS.phrase.length}問${sched.off > 0 ? ` · ${sched.off}問を除外中` : ''}</div>
+        <div class="mode-count">解説を読む · 出題を選ぶ</div>
+        <div class="mode-mastered">全${QUESTIONS.phrase.length}問${sched.off > 0 ? ` · ${sched.off}問除外` : ''}</div>
       </button>
-      <button class="mode-btn" data-mode="teacher" style="grid-column: 1 / -1;">
+      <button class="mode-btn" data-mode="teacher">
         <div class="mode-icon">👩‍🏫</div>
         <div class="mode-name">先生メモ</div>
-        <div class="mode-count">予約前に見る · 良いところと良くないところ</div>
-        <div class="mode-mastered">${teachers.length > 0 ? `${teachers.length}人を登録中` : 'まだ登録がありません'}</div>
+        <div class="mode-count">予約前にチェック</div>
+        <div class="mode-mastered">${teachers.length > 0 ? `${teachers.length}人を登録中` : 'まだ登録なし'}</div>
       </button>
     </div>
     
