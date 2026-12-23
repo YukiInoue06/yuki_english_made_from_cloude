@@ -136,6 +136,14 @@
   .ql-choice.ok { color: #C0DD97; font-weight: 600; }
   .ql-mark { flex: 0 0 auto; width: 14px; }
   .ql-explain { font-size: 12.5px; color: #a8a59c; line-height: 1.7; margin-top: 9px; padding-top: 9px; border-top: 1px dashed rgba(255,255,255,0.1); }
+  .ql-search { position: relative; display: flex; align-items: center; margin-bottom: 10px; }
+  .ql-search-icon { position: absolute; left: 11px; font-size: 13px; pointer-events: none; opacity: 0.75; }
+  .ql-search input { width: 100%; box-sizing: border-box; background: #232321; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; color: #f0eee7; font-family: inherit; font-size: 15px; padding: 11px 36px 11px 33px; -webkit-appearance: none; }
+  .ql-search input::placeholder { color: #6e6c66; }
+  .ql-search input:focus { outline: none; border-color: #639922; background: #1f2a18; }
+  .ql-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+  .ql-search-clear { position: absolute; right: 4px; background: none; border: none; color: #a8a59c; font-family: inherit; font-size: 15px; padding: 9px 11px; cursor: pointer; -webkit-appearance: none; -webkit-tap-highlight-color: transparent; }
+  .ql-hl { background: #4a5f1f; color: #f0eee7; border-radius: 3px; padding: 0 2px; }
   .judge-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
   .judge-btn { padding: 16px 10px; border-radius: 12px; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; min-height: 56px; -webkit-appearance: none; border: 1px solid; transition: transform 0.1s, background 0.15s; }
   .judge-btn:active { transform: scale(0.97); }
@@ -1250,7 +1258,7 @@ function startMode(mode) {
     return;
   }
   if (mode === 'list') {
-    state = { mode: 'list', questions: [], idx: 0, score: 0, answered: false, picked: -1, revealed: false, history: [], openQs: [], offOnly: false };
+    state = { mode: 'list', questions: [], idx: 0, score: 0, answered: false, picked: -1, revealed: false, history: [], openQs: [], offOnly: false, query: '' };
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
@@ -1405,6 +1413,10 @@ function esc(s) {
 
 function render() {
   const r = document.getElementById('root');
+  // 検索中に描きなおすと入力欄が作りなおされるので、打っていた位置を覚えておく
+  const ae = document.activeElement;
+  const keepSearch = !!(ae && ae.id === 'qlSearch');
+  const caret = keepSearch ? ae.selectionStart : null;
   if (state.mode === 'sync') r.innerHTML = renderSync();
   else if (state.mode === null) r.innerHTML = renderHome();
   else if (state.mode === 'book') r.innerHTML = renderPhrasebook();
@@ -1413,6 +1425,14 @@ function render() {
   else if (state.mode === 'speak') r.innerHTML = renderSpeak();
   else r.innerHTML = renderQuestion();
   attach();
+  if (keepSearch) {
+    const s = document.getElementById('qlSearch');
+    if (s) {
+      s.focus();
+      const p = caret === null ? s.value.length : caret;
+      try { s.setSelectionRange(p, p); } catch (e) {}
+    }
+  }
 }
 
 function renderSync() {
@@ -1659,9 +1679,37 @@ function phraseStateLabel(id) {
   return { txt: `あと${d}日`, cls: 'wait' };
 }
 
+// 検索語が問題のどこかに含まれるか（問題文・選択肢・解説をまとめて探す）
+function phraseMatches(q, query) {
+  if (!query) return true;
+  const t = query.toLowerCase();
+  return q.q.toLowerCase().includes(t)
+      || q.explain.toLowerCase().includes(t)
+      || q.choices.some(c => c.toLowerCase().includes(t));
+}
+
+function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+// エスケープしたうえで、検索語に当たる部分に色を付ける
+function hl(text, query) {
+  const e = esc(text);
+  if (!query) return e;
+  try {
+    return e.replace(new RegExp(escRe(esc(query)), 'gi'), m => `<mark class="ql-hl">${m}</mark>`);
+  } catch (err) { return e; }
+}
+
+function phraseListSet() {
+  let list = QUESTIONS.phrase;
+  if (state.offOnly) list = list.filter(q => !isPhraseOn(q.id));
+  if (state.query) list = list.filter(q => phraseMatches(q, state.query));
+  return list;
+}
+
 function renderPhraseList() {
   const all = QUESTIONS.phrase;
-  const list = state.offOnly ? all.filter(q => !isPhraseOn(q.id)) : all;
+  const query = state.query || '';
+  const list = phraseListSet();
   const allOpen = state.openQs.length === list.length && list.length > 0;
   const offCount = all.length - enabledPhrases().length;
 
@@ -1674,9 +1722,9 @@ function renderPhraseList() {
         ${q.choices.map((c, ci) => `
           <div class="ql-choice${ci === q.correct ? ' ok' : ''}">
             <span class="ql-mark">${ci === q.correct ? '◯' : '　'}</span>
-            <span>${esc(c)}</span>
+            <span>${hl(c, query)}</span>
           </div>`).join('')}
-        <div class="ql-explain">${esc(q.explain)}</div>
+        <div class="ql-explain">${hl(q.explain, query)}</div>
       </div>` : '';
     return `
       <div class="ql-item${on ? '' : ' off'}">
@@ -1684,7 +1732,7 @@ function renderPhraseList() {
           <button class="ql-toggle${on ? ' on' : ''}" data-phoff="${q.id}" aria-label="${on ? '出題から外す' : '出題に戻す'}">${on ? '出題' : '除外'}</button>
           <button class="ql-q" data-qopen="${q.id}">
             <span class="ql-arrow${open ? ' open' : ''}">▶</span>
-            <span class="ql-qtext">${esc(q.q)}</span>
+            <span class="ql-qtext">${hl(q.q, query)}</span>
           </button>
           <span class="ql-state ${st.cls}">${st.txt}</span>
         </div>
@@ -1692,17 +1740,34 @@ function renderPhraseList() {
       </div>`;
   }).join('');
 
+  const empty = query
+    ? `<div class="pb-empty">「${esc(query)}」に当てはまる問題はありませんでした。</div>`
+    : '<div class="pb-empty">除外している問題はありません。</div>';
+
   return `
-    <div class="q-head"><span>📚 フレーズ一覧 · ${list.length}問</span></div>
+    <div class="q-head"><span>📚 フレーズ一覧 · ${list.length}問${query ? ` / 全${all.length}問` : ''}</span></div>
     <p class="pb-note">問題文をタップすると選択肢と解説が開きます。左の「出題」をタップすると、その問題を出題から外せます（${offCount}問を除外中）。</p>
+    <div class="ql-search">
+      <span class="ql-search-icon">🔍</span>
+      <input id="qlSearch" type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="英単語で検索（例: once）" value="${esc(query)}">
+      ${query ? '<button class="ql-search-clear" id="qlClearBtn" aria-label="検索をやめる">✕</button>' : ''}
+    </div>
     <div class="pb-tools">
       <button class="pb-tool${allOpen ? ' on' : ''}" id="qlAllBtn">${allOpen ? '📕 すべて閉じる' : '📖 すべて開く'}</button>
       <button class="pb-tool${state.offOnly ? ' on' : ''}" id="qlOffBtn">${state.offOnly ? '全部を表示' : `除外だけ表示 (${offCount})`}</button>
     </div>
     ${offCount > 0 ? `<button class="pb-reset" id="qlResetBtn">除外した${offCount}問をすべて出題対象に戻す</button>` : ''}
-    ${list.length ? rows : '<div class="pb-empty">除外している問題はありません。</div>'}
+    ${list.length ? rows : empty}
     <button class="btn" id="homeBtn" style="margin-top: 14px;">ホームに戻る</button>
   `;
+}
+
+// 検索語が変わったとき。当たった問題は自動で開く（どこに出てくるか見えるように）
+function setPhraseQuery(v) {
+  state.query = v;
+  state.openQs = v ? phraseListSet().map(q => q.id) : [];
+  render();
 }
 
 function toggleQOpen(id) {
@@ -1713,14 +1778,14 @@ function toggleQOpen(id) {
 }
 
 function toggleQAll() {
-  const list = state.offOnly ? QUESTIONS.phrase.filter(q => !isPhraseOn(q.id)) : QUESTIONS.phrase;
+  const list = phraseListSet();
   state.openQs = state.openQs.length === list.length ? [] : list.map(q => q.id);
   render();
 }
 
 function toggleQOffOnly() {
   state.offOnly = !state.offOnly;
-  state.openQs = [];
+  state.openQs = state.query ? phraseListSet().map(q => q.id) : [];
   render();
 }
 
@@ -1930,6 +1995,9 @@ function attach() {
   const qlA = document.getElementById('qlAllBtn'); if (qlA) qlA.onclick = toggleQAll;
   const qlO = document.getElementById('qlOffBtn'); if (qlO) qlO.onclick = toggleQOffOnly;
   const qlR = document.getElementById('qlResetBtn'); if (qlR) qlR.onclick = resetPhraseOff;
+  const qlC = document.getElementById('qlClearBtn'); if (qlC) qlC.onclick = () => setPhraseQuery('');
+  const qlS = document.getElementById('qlSearch');
+  if (qlS) qlS.oninput = () => setPhraseQuery(qlS.value);
   const rvb = document.getElementById('revealBtn'); if (rvb) rvb.onclick = reveal;
   document.querySelectorAll('[data-judge]').forEach(b => {
     b.onclick = () => markSpeak(b.dataset.judge === '1');
