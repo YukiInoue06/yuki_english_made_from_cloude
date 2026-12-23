@@ -356,7 +356,15 @@ const QUESTIONS = {
     { id: "p103", q: "「カギを探しています」を正しく言うと？", choices: ["I'm checking my keys", "I'm looking my keys", "I'm looking at my keys", "I'm looking for my keys"], correct: 3,
       explain: "look for ~ = ～を探す。for を必ず付ける（look だけでは「探す」にならない）。look at ~ は「～を見る」なので、手に持ったカギを眺めている意味になる。check は「確認する」なので、カギがちゃんとあるか点検している意味。探しているときは look for。'I'm looking for my keys.'（カギを探している）" },
     { id: "p104", q: "「分からない単語はGoogleで調べます」を正しく言うと？", choices: ["I look up the word on Google", "I look for Google when I don't know a word", "I look for the word in Google", "I check Google the word"], correct: 0,
-      explain: "look up ~ = （辞書やネットで）～を調べる。「調べる」はこの形がいちばん自然。look for は「探す」なので、look for Google では「Googleを探す」になってしまう。調べる場所は on Google / on the internet のように on。'I look up new words on Google.'（新しい単語はGoogleで調べます）。check the information on Google でも同じ意味になる。" }
+      explain: "look up ~ = （辞書やネットで）～を調べる。「調べる」はこの形がいちばん自然。look for は「探す」なので、look for Google では「Googleを探す」になってしまう。調べる場所は on Google / on the internet のように on。'I look up new words on Google.'（新しい単語はGoogleで調べます）。check the information on Google でも同じ意味になる。" },
+    { id: "p105", q: "Do you have any plans for the weekend? と聞かれて「特にないです」と答えるには？", choices: ["No special", "Nothing especially", "Nothing special", "Not special thing"], correct: 2,
+      explain: "Nothing special. = 特にありません。予定・出来事・近況を聞かれたときにそのまま返せる2語。nothing（何も～ない）＋ special（特別な）で、形容詞は nothing のうしろに置く（special nothing とは言わない）。'Nothing special. I'm just staying home.'（特にないです。家にいるだけです）のように、そのあとに一文足すと会話が続く。年末年始に「予定は？」と聞かれる場面で使える。" },
+    { id: "p106", q: "「特別なことは何もしませんでした」を正しく言うと？", choices: ["I didn't do anything special", "I didn't do nothing special", "I didn't do something special", "I don't do anything special"], correct: 0,
+      explain: "否定文では something ではなく anything を使う。not + anything = 何も～ない。didn't と nothing を両方使うと否定が重なってしまうので不可（I did nothing special. なら可）。覚え方：Nothing special.（2語の短い返事）と I didn't do anything special.（文で言う形）はセット。どちらも同じ意味。" },
+    { id: "p107", q: "「家に帰ったら、すぐ寝ます」を正しく言うと？", choices: ["Once I will get home, I go to bed", "Once I got home, I go to bed", "One time I get home, I go to bed", "Once I get home, I go to bed"], correct: 3,
+      explain: "once ~ = いったん～したら。when より「～してしまったら」という感じが強い。ポイントは、これから先のことでも once のうしろは現在形にすること（will を入れない）。これは when / if と同じルール。'Once the trip ends, your body feels it.'（旅行が終わると体に来る）のように使う。one time は「1回」という回数の意味なので接続詞にはならない。" },
+    { id: "p108", q: "「それは1回しか試したことがありません」を正しく言うと？", choices: ["I've only try it once", "I've only tried it once", "I've only tried it one time ago", "I only try it once"], correct: 1,
+      explain: "once には「いったん～したら」のほかに「1回」という意味もある。have + 過去分詞 + once で「1回だけ～したことがある」。try の過去分詞は tried。only を have と過去分詞の間に置くと「1回しか」という感じが出る。one time ago とは言わない（ago は two days ago のように具体的な期間と使う）。'I've only tried it once.'" }
   ]
 };
 
@@ -767,7 +775,7 @@ const SPEAK_ALL = [
 
 
 // 内容を追加・修正したら、必ずこの日付を更新すること（最新版かどうかの確認用）
-const APP_UPDATED = '2026/12/19';
+const APP_UPDATED = '2026/12/23';
 document.getElementById('updated-badge').textContent = '更新 ' + APP_UPDATED;
 
 const MASTERY_THRESHOLD = 3;
