@@ -822,7 +822,7 @@ const SPEAK_ALL = [
 
 
 // 内容を追加・修正したら、必ずこの日付を更新すること（最新版かどうかの確認用）
-const APP_UPDATED = '2026/12/24';
+const APP_UPDATED = '2026/12/28';
 document.getElementById('updated-badge').textContent = '更新 ' + APP_UPDATED;
 
 const MASTERY_THRESHOLD = 3;
@@ -836,6 +836,7 @@ let speakRec = {};   // {id: {s: 連続で言えた回数, ok: 累計○, ng: �
 let bridgeRec = {};  // {id: {s: 連続○, ok, ng, last}}
 let pbStars = {};    // {英文: true/false} ★の付け替え（初期値からの変更分だけ保存）
 let phraseOff = {};  // {id: true} 出題から外した問題（外した分だけ保存。既定は全部ON）
+let speakOff = {};   // {id: true} 瞬間英作文で出題から外した文（同上）
 let teachers = [];   // [{id, name, good, bad, updated}] 先生の評価メモ
 // RPG要素：レベル・連続日数・今日のクエスト
 let game = {
@@ -887,6 +888,10 @@ function loadData() {
   try {
     const ps2 = localStorage.getItem('eng-quiz-phrase-seen');
     if (ps2) phraseSeen = JSON.parse(ps2);
+  } catch (e) {}
+  try {
+    const so = localStorage.getItem('eng-quiz-speak-off');
+    if (so) speakOff = JSON.parse(so);
   } catch (e) {}
   try {
     const po = localStorage.getItem('eng-quiz-phrase-off');
@@ -965,6 +970,36 @@ function resetStars() {
 
 function savePhraseOff() {
   try { localStorage.setItem('eng-quiz-phrase-off', JSON.stringify(phraseOff)); } catch (e) {}
+}
+
+function saveSpeakOff() {
+  try { localStorage.setItem('eng-quiz-speak-off', JSON.stringify(speakOff)); } catch (e) {}
+}
+
+// 瞬間英作文の出題対象かどうか（既定は全部ON。外したものだけ speakOff に入る）
+function isSpeakOn(id) {
+  return !speakOff[id];
+}
+
+function enabledSpeaks() {
+  return SPEAK_ALL.filter(s => isSpeakOn(s.id));
+}
+
+function toggleSpeakOff(id) {
+  if (speakOff[id]) delete speakOff[id];
+  else speakOff[id] = true;
+  saveSpeakOff();
+  if (navigator.vibrate) navigator.vibrate(15);
+  render();
+}
+
+function resetSpeakOff() {
+  const n = Object.keys(speakOff).length;
+  if (confirm(`除外した${n}文をすべて出題対象に戻しますか？`)) {
+    speakOff = {};
+    saveSpeakOff();
+    render();
+  }
 }
 
 // 出題対象かどうか（既定は全部ON。外したものだけ phraseOff に入る）
@@ -1123,7 +1158,8 @@ function speakDueIn(id) {
 // 今日の出題予定をまとめる
 function getSpeakSchedule() {
   let due = 0, fresh = 0, waiting = 0, nextDays = null;
-  SPEAK_ALL.forEach(s => {
+  const list = enabledSpeaks();
+  list.forEach(s => {
     if (speakDaysSince(s.id) === null) { fresh++; return; }
     const d = speakDueIn(s.id);
     if (d <= 0) {
@@ -1133,7 +1169,8 @@ function getSpeakSchedule() {
       if (nextDays === null || d < nextDays) nextDays = d;
     }
   });
-  return { due, fresh, waiting, nextDays, ready: due + fresh, total: SPEAK_ALL.length };
+  return { due, fresh, waiting, nextDays, ready: due + fresh, total: list.length,
+           off: SPEAK_ALL.length - list.length };
 }
 
 // 出題の優先順位：復習時期が来た文（超過が大きい順）→ 未挑戦 → まだ時期が来ていない文（前倒し）
@@ -1142,7 +1179,7 @@ function pickSpeakSet(n) {
     if (speakDaysSince(s.id) === null) return 1;
     return speakDueIn(s.id) <= 0 ? 0 : 2;
   };
-  return shuffle(SPEAK_ALL)
+  return shuffle(enabledSpeaks())
     .sort((a, b) => {
       const ra = rank(a), rb = rank(b);
       if (ra !== rb) return ra - rb;
@@ -1167,7 +1204,7 @@ function resetMastery() {
 
 // 記録をコード化（デバイス間共有用）
 function makeSyncCode() {
-  const data = { v: 9, mastery, stats, wrongCount, speakRec, pbStars, bridgeRec, phraseSeen, game, phraseOff, teachers };
+  const data = { v: 10, mastery, stats, wrongCount, speakRec, pbStars, bridgeRec, phraseSeen, game, phraseOff, speakOff, teachers };
   return btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 }
 
@@ -1189,6 +1226,7 @@ function applySyncCode(code) {
     if (data.speakRec) { speakRec = data.speakRec; saveSpeakRec(); }
     if (data.pbStars) { pbStars = data.pbStars; savePbStars(); }
     if (data.phraseOff) { phraseOff = data.phraseOff; savePhraseOff(); }
+    if (data.speakOff) { speakOff = data.speakOff; saveSpeakOff(); }
     if (Array.isArray(data.teachers)) { teachers = data.teachers; saveTeachers(); }
     if (data.bridgeRec) { bridgeRec = data.bridgeRec; saveBridgeRec(); }
     if (data.phraseSeen) { phraseSeen = data.phraseSeen; savePhraseSeen(); }
@@ -1377,8 +1415,8 @@ function startMode(mode) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  if (mode === 'list') {
-    state = { mode: 'list', questions: [], idx: 0, score: 0, answered: false, picked: -1, revealed: false, history: [], openQs: [], offOnly: false, query: '' };
+  if (mode === 'list' || mode === 'slist') {
+    state = { mode, questions: [], idx: 0, score: 0, answered: false, picked: -1, revealed: false, history: [], openQs: [], offOnly: false, query: '' };
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
@@ -1547,6 +1585,7 @@ function render() {
   else if (state.mode === null) r.innerHTML = renderHome();
   else if (state.mode === 'book') r.innerHTML = renderPhrasebook();
   else if (state.mode === 'list') r.innerHTML = renderPhraseList();
+  else if (state.mode === 'slist') r.innerHTML = renderSpeakList();
   else if (state.mode === 'teacher') r.innerHTML = renderTeachers();
   else if (state.idx >= state.questions.length) r.innerHTML = state.mode === 'speak' ? renderSpeakResult() : renderResult();
   else if (state.mode === 'speak') r.innerHTML = renderSpeak();
@@ -1659,6 +1698,12 @@ function renderHome() {
         <div class="mode-name">フレーズ一覧</div>
         <div class="mode-count">解説を読む · 出題を選ぶ</div>
         <div class="mode-mastered">全${QUESTIONS.phrase.length}問${sched.off > 0 ? ` · ${sched.off}問除外` : ''}</div>
+      </button>
+      <button class="mode-btn" data-mode="slist">
+        <div class="mode-icon">🗂️</div>
+        <div class="mode-name">瞬間英作文一覧</div>
+        <div class="mode-count">英文を読む · 出題を選ぶ</div>
+        <div class="mode-mastered">全${SPEAK_ALL.length}文${ssc.off > 0 ? ` · ${ssc.off}文除外` : ''}</div>
       </button>
       <button class="mode-btn" data-mode="teacher">
         <div class="mode-icon">👩‍🏫</div>
@@ -1897,6 +1942,100 @@ function renderPhraseList() {
   `;
 }
 
+// ===== 瞬間英作文の一覧 =====
+
+function speakStateLabel(id) {
+  if (!isSpeakOn(id)) return { txt: '除外中', cls: 'off' };
+  const since = speakDaysSince(id);
+  if (since === null) return { txt: '未挑戦', cls: 'fresh' };
+  if (isSpeakSettled(id) && speakDueIn(id) > 0) return { txt: `定着 · あと${speakDueIn(id)}日`, cls: 'wait' };
+  const d = speakDueIn(id);
+  if (d <= 0) return { txt: '復習', cls: 'due' };
+  return { txt: `あと${d}日`, cls: 'wait' };
+}
+
+// 検索語が文のどこかに含まれるか（日本語・英語・メモをまとめて探す）
+function speakMatches(s, query) {
+  if (!query) return true;
+  const t = query.toLowerCase();
+  return s.ja.toLowerCase().includes(t)
+      || (s.note || '').toLowerCase().includes(t)
+      || (s.en || []).some(e => e.toLowerCase().includes(t))
+      || (s.simple || []).some(e => e.toLowerCase().includes(t));
+}
+
+function speakListSet() {
+  let list = SPEAK_ALL;
+  if (state.offOnly) list = list.filter(s => !isSpeakOn(s.id));
+  if (state.query) list = list.filter(s => speakMatches(s, state.query));
+  return list;
+}
+
+function renderSpeakList() {
+  const all = SPEAK_ALL;
+  const query = state.query || '';
+  const list = speakListSet();
+  const allOpen = state.openQs.length === list.length && list.length > 0;
+  const offCount = all.length - enabledSpeaks().length;
+
+  const rows = list.map((s) => {
+    const on = isSpeakOn(s.id);
+    const open = state.openQs.includes(s.id);
+    const st = speakStateLabel(s.id);
+    const rec = speakStore(s.id)[s.id];
+    const streak = getSpeakStreak(s.id);
+    const body = open ? `
+      <div class="ql-body">
+        ${s.theme ? `<div class="ql-explain" style="margin-bottom:6px;">${esc(s.theme)}</div>` : ''}
+        ${(s.simple || []).length ? `
+          <div class="ql-choice">
+            <span class="ql-mark">↓</span>
+            <span>${s.simple.map(x => hl(x, query)).join('<br>')}</span>
+          </div>` : ''}
+        <div class="ql-choice ok">
+          <span class="ql-mark">◯</span>
+          <span>${(s.en || []).map(x => hl(x, query)).join('<br>')}</span>
+        </div>
+        ${s.note ? `<div class="ql-explain">${hl(s.note, query)}</div>` : ''}
+        ${rec ? `<div class="ql-explain" style="opacity:0.7;">連続 ${streak}/${SPEAK_THRESHOLD} · 言えた ${rec.ok || 0}回 / 言えなかった ${rec.ng || 0}回</div>` : ''}
+      </div>` : '';
+    return `
+      <div class="ql-item${on ? '' : ' off'}">
+        <div class="ql-row">
+          <button class="ql-toggle${on ? ' on' : ''}" data-spoff="${s.id}" aria-label="${on ? '出題から外す' : '出題に戻す'}">${on ? '出題' : '除外'}</button>
+          <button class="ql-q" data-qopen="${s.id}">
+            <span class="ql-arrow${open ? ' open' : ''}">▶</span>
+            <span class="ql-qtext">${hl(s.ja, query)}</span>
+          </button>
+          <span class="ql-state ${st.cls}">${st.txt}</span>
+        </div>
+        ${body}
+      </div>`;
+  }).join('');
+
+  const empty = query
+    ? `<div class="pb-empty">「${esc(query)}」に当てはまる文はありませんでした。</div>`
+    : '<div class="pb-empty">除外している文はありません。</div>';
+
+  return `
+    <div class="q-head"><span>🗂️ 瞬間英作文一覧 · ${list.length}文${query ? ` / 全${all.length}文` : ''}</span></div>
+    <p class="pb-note">日本語をタップすると英文とメモが開きます。左の「出題」をタップすると、その文を出題から外せます（${offCount}文を除外中）。</p>
+    <div class="ql-search">
+      <span class="ql-search-icon">🔍</span>
+      <input id="qlSearch" type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="日本語・英語で検索（例: while）" value="${esc(query)}">
+      ${query ? '<button class="ql-search-clear" id="qlClearBtn" aria-label="検索をやめる">✕</button>' : ''}
+    </div>
+    <div class="pb-tools">
+      <button class="pb-tool${allOpen ? ' on' : ''}" id="qlAllBtn">${allOpen ? '📕 すべて閉じる' : '📖 すべて開く'}</button>
+      <button class="pb-tool${state.offOnly ? ' on' : ''}" id="qlOffBtn">${state.offOnly ? '全部を表示' : `除外だけ表示 (${offCount})`}</button>
+    </div>
+    ${offCount > 0 ? `<button class="pb-reset" id="qlResetBtn">除外した${offCount}文をすべて出題対象に戻す</button>` : ''}
+    ${list.length ? rows : empty}
+    <button class="btn" id="homeBtn" style="margin-top: 14px;">ホームに戻る</button>
+  `;
+}
+
 function renderTeachers() {
   // まとめて登録
   if (state.editId === 'bulk') {
@@ -1957,10 +2096,15 @@ function renderTeachers() {
   `;
 }
 
+// 今開いている一覧の対象を返す（フレーズ一覧／瞬間英作文一覧で共用）
+function currentListSet() {
+  return state.mode === 'slist' ? speakListSet() : phraseListSet();
+}
+
 // 検索語が変わったとき。当たった問題は自動で開く（どこに出てくるか見えるように）
 function setPhraseQuery(v) {
   state.query = v;
-  state.openQs = v ? phraseListSet().map(q => q.id) : [];
+  state.openQs = v ? currentListSet().map(q => q.id) : [];
   render();
 }
 
@@ -1972,14 +2116,14 @@ function toggleQOpen(id) {
 }
 
 function toggleQAll() {
-  const list = phraseListSet();
+  const list = currentListSet();
   state.openQs = state.openQs.length === list.length ? [] : list.map(q => q.id);
   render();
 }
 
 function toggleQOffOnly() {
   state.offOnly = !state.offOnly;
-  state.openQs = state.query ? phraseListSet().map(q => q.id) : [];
+  state.openQs = state.query ? currentListSet().map(q => q.id) : [];
   render();
 }
 
@@ -2186,9 +2330,13 @@ function attach() {
   document.querySelectorAll('[data-phoff]').forEach(b => {
     b.onclick = () => togglePhraseOff(b.dataset.phoff);
   });
+  document.querySelectorAll('[data-spoff]').forEach(b => {
+    b.onclick = () => toggleSpeakOff(b.dataset.spoff);
+  });
   const qlA = document.getElementById('qlAllBtn'); if (qlA) qlA.onclick = toggleQAll;
   const qlO = document.getElementById('qlOffBtn'); if (qlO) qlO.onclick = toggleQOffOnly;
-  const qlR = document.getElementById('qlResetBtn'); if (qlR) qlR.onclick = resetPhraseOff;
+  const qlR = document.getElementById('qlResetBtn');
+  if (qlR) qlR.onclick = () => (state.mode === 'slist' ? resetSpeakOff() : resetPhraseOff());
   const qlC = document.getElementById('qlClearBtn'); if (qlC) qlC.onclick = () => setPhraseQuery('');
   const qlS = document.getElementById('qlSearch');
   if (qlS) qlS.oninput = () => setPhraseQuery(qlS.value);
