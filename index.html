@@ -47,6 +47,8 @@
   .reset-btn { background: transparent; border: none; color: #6b6862; font-size: 11px; cursor: pointer; padding: 4px 8px; margin-top: 8px; text-decoration: underline; font-family: inherit; }
   .reset-btn:active { color: #a8a59c; }
   .q-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #a8a59c; margin-bottom: 10px; }
+  .q-home { flex: none; background: #232321; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #a8a59c; font-family: inherit; font-size: 12px; padding: 6px 12px; cursor: pointer; -webkit-appearance: none; white-space: nowrap; }
+  .q-home:active { transform: scale(0.96); background: #2d2d2a; }
   .streak { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 10px; background: #3a2a0f; color: #FAC775; border-radius: 12px; font-weight: 500; }
   .q-progress { height: 5px; background: #2a2a27; border-radius: 3px; overflow: hidden; margin-bottom: 18px; }
   .q-progress-fill { height: 100%; background: #378ADD; transition: width 0.3s; }
@@ -1924,7 +1926,10 @@ function renderPhraseList() {
     : '<div class="pb-empty">除外している問題はありません。</div>';
 
   return `
-    <div class="q-head"><span>📚 フレーズ一覧 · ${list.length}問${query ? ` / 全${all.length}問` : ''}</span></div>
+    <div class="q-head">
+      <span>📚 フレーズ一覧 · ${list.length}問${query ? ` / 全${all.length}問` : ''}</span>
+      <button class="q-home" id="homeBtn">🏠 ホーム</button>
+    </div>
     <p class="pb-note">問題文をタップすると選択肢と解説が開きます。左の「出題」をタップすると、その問題を出題から外せます（${offCount}問を除外中）。</p>
     <div class="ql-search">
       <span class="ql-search-icon">🔍</span>
@@ -1938,7 +1943,6 @@ function renderPhraseList() {
     </div>
     ${offCount > 0 ? `<button class="pb-reset" id="qlResetBtn">除外した${offCount}問をすべて出題対象に戻す</button>` : ''}
     ${list.length ? rows : empty}
-    <button class="btn" id="homeBtn" style="margin-top: 14px;">ホームに戻る</button>
   `;
 }
 
@@ -2018,7 +2022,10 @@ function renderSpeakList() {
     : '<div class="pb-empty">除外している文はありません。</div>';
 
   return `
-    <div class="q-head"><span>🗂️ 瞬間英作文一覧 · ${list.length}文${query ? ` / 全${all.length}文` : ''}</span></div>
+    <div class="q-head">
+      <span>🗂️ 瞬間英作文一覧 · ${list.length}文${query ? ` / 全${all.length}文` : ''}</span>
+      <button class="q-home" id="homeBtn">🏠 ホーム</button>
+    </div>
     <p class="pb-note">日本語をタップすると英文とメモが開きます。左の「出題」をタップすると、その文を出題から外せます（${offCount}文を除外中）。</p>
     <div class="ql-search">
       <span class="ql-search-icon">🔍</span>
@@ -2032,7 +2039,6 @@ function renderSpeakList() {
     </div>
     ${offCount > 0 ? `<button class="pb-reset" id="qlResetBtn">除外した${offCount}文をすべて出題対象に戻す</button>` : ''}
     ${list.length ? rows : empty}
-    <button class="btn" id="homeBtn" style="margin-top: 14px;">ホームに戻る</button>
   `;
 }
 
