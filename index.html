@@ -413,7 +413,11 @@ const QUESTIONS = {
     { id: "p109", q: "「テレビはあまり見ません」を正しく言うと？", choices: ["I'm not really watch TV", "I really don't watch TV", "I don't watch really TV", "I don't really watch TV"], correct: 3,
       explain: "I don't really + 動詞 = あまり～ない。I don't ~ よりやわらかい言い方。語順に注意：I really don't watch TV. にすると「本当に見ない」と強い否定になる。watch は動詞なので I'm not ではなく I don't を使う。'I don't really buy anime goods.'（アニメグッズはあまり買いません）。質問に Not really.（あまり）とだけ答えることもできる。" },
     { id: "p110", q: "「古いゲームはどうしていますか？」（売る？取っておく？）と相手に聞くには？", choices: ["How do you do with old games?", "What do you do with old games?", "What do you do old games?", "What are you do with old games?"], correct: 1,
-      explain: "What do you do with ~? = ～をどうしますか？（物の使い道やあつかい方を聞く）。日本語は「どう」でも、英語では How ではなく What を使う。with を忘れないこと。'What do you do with your extra cards?'（余ったカードはどうしていますか？）と聞かれたら、'I usually sell them.'（たいてい売ります）のように答える。" }
+      explain: "What do you do with ~? = ～をどうしますか？（物の使い道やあつかい方を聞く）。日本語は「どう」でも、英語では How ではなく What を使う。with を忘れないこと。'What do you do with your extra cards?'（余ったカードはどうしていますか？）と聞かれたら、'I usually sell them.'（たいてい売ります）のように答える。" },
+    { id: "p111", q: "「もしスマホをなくしたら、悲しいです」（実際にはなくしていない）を正しく言うと？", choices: ["If I lost my phone, I would sad", "If I lost my phone, I also sad", "If I lost my phone, I would be sad", "If I lost my phone, I am sad"], correct: 2,
+      explain: "実際には起きていないことを「もし～なら」と想像して言う形。If + 過去形, 主語 + would + 動詞の原形。lost は過去形だが「なくした」ではなく「もしなくしたら」の意味になる。sad は動詞ではないので would のあとに be が必要（would sad は不可）。'If I had more time, I would be happy.'（もっと時間があれば、うれしいのに）" },
+    { id: "p112", q: "「もしカギをなくしたら、カギの会社に電話します」（想像の話）を正しく言うと？", choices: ["If I lost my key, I would call the key company", "If I would lose my key, I call the key company", "If I lost my key, I would called the key company", "If I will lose my key, I would call the key company"], correct: 0,
+      explain: "would を入れるのは「～するだろう」の側だけ。If のうしろには would も will も入れず、過去形（lost）にする。would のうしろは動詞の原形なので、called ではなく call。相手に聞くときは 'What would you do if you lost your key?'（もしカギをなくしたら、どうしますか？）。" }
   ]
 };
 
@@ -824,7 +828,7 @@ const SPEAK_ALL = [
 
 
 // 内容を追加・修正したら、必ずこの日付を更新すること（最新版かどうかの確認用）
-const APP_UPDATED = '2026/12/28';
+const APP_UPDATED = '2027/01/02';
 document.getElementById('updated-badge').textContent = '更新 ' + APP_UPDATED;
 
 const MASTERY_THRESHOLD = 3;
